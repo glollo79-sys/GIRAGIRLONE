@@ -399,24 +399,16 @@
     const dotsContainer = document.getElementById("dots");
     const footerLabel = document.getElementById("footer-label");
 
-    const lastQuoteIndex = {};
+    const quoteStepIndex = {};
     let isLocked = false;
     let activeIndex = 0;
 
     function getNextQuote(character) {
       const total = character.quotes.length;
-      const prev = lastQuoteIndex[character.id];
-      let next;
-
-      if (prev === undefined) {
-        next = Math.floor(Math.random() * total);
-      } else {
-        const offset = 1 + Math.floor(Math.random() * (total - 1));
-        next = (prev + offset) % total;
-      }
-
-      lastQuoteIndex[character.id] = next;
-      return character.quotes[next];
+      const currentIdx = quoteStepIndex[character.id] ?? 0;
+      const quote = character.quotes[currentIdx];
+      quoteStepIndex[character.id] = (currentIdx + 1) % total;
+      return quote;
     }
 
     function updateFooter(index) {
