@@ -219,13 +219,13 @@
       justify-content: center;
     }
 
-    /* FRONTE: SAGOMA CARTONATO INGRANDITA */
+    /* FRONTE: SAGOMA CARTONATO CALIBRATA PER PERSONAGGIO */
     .card-front img {
       width: 100%;
       height: 100%;
       max-height: 78dvh;
       object-fit: contain;
-      transform: scale(1.08);
+      transform: scale(var(--img-scale, 1.08));
       transform-origin: center center;
       pointer-events: none;
     }
@@ -374,6 +374,7 @@
         id: "cagno",
         name: "Cagno",
         image: "cagno.jpg",
+        scale: 1.08,
         quotes: [
           "Vado giùùùùùùùùùùù!",
           "Vuoi comprare? Guarda che è un affarone!",
@@ -388,6 +389,7 @@
         id: "gaio",
         name: "Gaio",
         image: "gaio.jpg",
+        scale: 1.08,
         quotes: [
           "Porco Dio!",
           "Boh, qua dice: GIRLONE.",
@@ -402,6 +404,7 @@
         id: "lollo",
         name: "Lollo",
         image: "lollo.jpg",
+        scale: 1.08,
         quotes: [
           "....SBADABAMMMMMMM!!!",
           "...Unaaaa stellaaaaaaaaa....che brillaaaaaaaaaaa.....",
@@ -416,6 +419,7 @@
         id: "luca",
         name: "Luca",
         image: "luca.jpg",
+        scale: 1.08,
         quotes: [
           "... ... ... ehmm ... ... ...      .... .... ....",
           "EH SEH!?",
@@ -430,6 +434,7 @@
         id: "maurino",
         name: "Maurino",
         image: "maurino.jpg",
+        scale: 0.94,
         quotes: [
           "zzz..zzz...zzz..   ...zzz...zzz.zzz...      (Maurino dorme)",
           "Ma va, non ho neanche sudato!?",
@@ -444,6 +449,7 @@
         id: "secco",
         name: "Secco",
         image: "secco.jpg",
+        scale: 1.22,
         quotes: [
           "Mah dai, l'ho fatta leggerissima!!!",
           "Aoh!!!",
@@ -458,6 +464,7 @@
         id: "sergio",
         name: "Sergio",
         image: "sergio.jpg",
+        scale: 1.0,
         quotes: [
           "Senti questa, senti questa!        (Musica a volume smodato)",
           "FORZA NAPOLI!!!",
@@ -483,7 +490,6 @@
     let activeIndex = 0;
     let audioCtx = null;
 
-    // Effetto sonoro secco tipo flipp di carta o colpetto su cartonato (zero file audio)
     function playCardSound(isFlipToBack = true) {
       try {
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -583,6 +589,7 @@
         const img = document.createElement("img");
         img.src = char.image;
         img.alt = char.name;
+        img.style.setProperty("--img-scale", char.scale ?? 1.08);
         front.appendChild(img);
 
         const back = document.createElement("div");
@@ -635,13 +642,11 @@
       updateFooter(0);
     }
 
-    // Entra dalla schermata iniziale
     splashScreen.addEventListener("click", () => {
       playCardSound(false);
       splashScreen.classList.add("hidden");
     });
 
-    // Ritorna a icon.jpg resettando eventuali carte girate
     homeBtn.addEventListener("click", () => {
       if (isSpinning) return;
       playCardSound(false);
@@ -649,7 +654,6 @@
       splashScreen.classList.remove("hidden");
     });
 
-    // Pesca a caso sul rullo
     randomBtn.addEventListener("click", () => {
       if (isLocked || isSpinning) return;
 
