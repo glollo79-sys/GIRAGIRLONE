@@ -654,11 +654,14 @@
       splashScreen.classList.remove("hidden");
     });
 
+    // Pesca a caso sul rullo (ottimizzata per iOS Safari)
     randomBtn.addEventListener("click", () => {
       if (isLocked || isSpinning) return;
 
       isSpinning = true;
       carousel.classList.add("locked");
+      carousel.style.scrollSnapType = "none";
+      carousel.style.scrollBehavior = "auto";
       updateFooter(activeIndex);
 
       let targetIndex = Math.floor(Math.random() * CHARACTERS.length);
@@ -666,31 +669,35 @@
         targetIndex = (targetIndex + 1 + Math.floor(Math.random() * (CHARACTERS.length - 1))) % CHARACTERS.length;
       }
 
-      const steps = 10;
+      const steps = 12;
       let currentStep = 0;
+      let currentIdx = activeIndex;
 
       function tickSpin() {
         const isLastStep = currentStep >= steps;
-        const nextIdx = isLastStep
-          ? targetIndex
-          : (activeIndex + 1 + Math.floor(Math.random() * (CHARACTERS.length - 1))) % CHARACTERS.length;
 
-        carousel.scrollTo({
-          left: nextIdx * carousel.clientWidth,
-          behavior: isLastStep ? "smooth" : "auto"
-        });
+        if (isLastStep) {
+          currentIdx = targetIndex;
+        } else {
+          currentIdx = (currentIdx + 1) % CHARACTERS.length;
+        }
 
-        activeIndex = nextIdx;
+        const slideWidth = carousel.clientWidth;
+        carousel.scrollLeft = currentIdx * slideWidth;
+
+        activeIndex = currentIdx;
         const dots = dotsContainer.querySelectorAll(".dot");
-        dots.forEach((dot, i) => dot.classList.toggle("active", i === nextIdx));
+        dots.forEach((dot, i) => dot.classList.toggle("active", i === currentIdx));
         playCardSound(false);
 
         if (isLastStep) {
           setTimeout(() => {
+            carousel.style.scrollSnapType = "x mandatory";
+            carousel.style.scrollBehavior = "smooth";
             isSpinning = false;
             carousel.classList.remove("locked");
             updateFooter(targetIndex);
-          }, 220);
+          }, 120);
         } else {
           currentStep++;
           const delay = 65 + currentStep * 14;
