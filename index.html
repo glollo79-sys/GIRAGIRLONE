@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>I GIRLONI</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #ffffff;
+      color: #181818;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+    }
+
+    /* SCHERMATA INIZIALE (SPLASH) */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: env(safe-area-inset-top) 20px env(safe-area-inset-bottom);
+      cursor: pointer;
+      transition: opacity 0.45s ease, transform 0.45s ease, visibility 0.45s;
+    }
+
+    #splash-screen.hidden {
+      opacity: 0;
+      transform: scale(1.04);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #splash-screen img {
+      width: 100%;
+      max-width: 420px;
+      max-height: 78vh;
+      object-fit: contain;
+      animation: pulseGentle 2.4s ease-in-out infinite;
+    }
+
+    .splash-hint {
+      position: absolute;
+      bottom: calc(28px + env(safe-area-inset-bottom));
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #888888;
+    }
+
+    @keyframes pulseGentle {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.025); }
+    }
+
+    /* CONTENITORE PRINCIPALE APP */
+    #app {
+      width: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      background-color: #ffffff;
+    }
+
+    /* RULLO ORIZZONTALE */
+    .carousel {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scroll-snap-type: x mandatory;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .carousel::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Blocca lo scroll quando una carta è girata */
+    .carousel.locked {
+      overflow-x: hidden;
+      touch-action: none;
+    }
+
+    /* SINGOLA SLIDE DEL RULLO */
+    .slide {
+      flex: 0 0 100%;
+      width: 100%;
+      height: 100%;
+      scroll-snap-align: center;
+      scroll-snap-stop: always;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 22px 8px;
+      perspective: 1400px;
+    }
+
+    /* CARTA 3D FLIP */
+    .card {
+      width: 100%;
+      height: 100%;
+      max-width: 440px;
+      position: relative;
+      transform-style: preserve-3d;
+      -webkit-transform-style: preserve-3d;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .card.flipped {
+      transform: rotateY(180deg);
+      -webkit-transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background-color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* FRONTE: SAGOMA CARTONATO */
+    .card-front img {
+      width: 100%;
+      height: 100%;
+      max-height: 76dvh;
+      object-fit: contain;
+      pointer-events: none;
+    }
+
+    /* RETRO: FRASE / MODO DI DIRE AL CENTRO */
+    .card-back {
+      transform: rotateY(180deg);
+      -webkit-transform: rotateY(180deg);
+      padding: 32px 26px;
+      text-align: center;
+      border: 2px dashed #e2e2e2;
+      border-radius: 24px;
+    }
+
+    .character-name {
+      position: absolute;
+      top: 24px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #d9531e;
+    }
+
+    .quote-text {
+      font-size: clamp(22px, 6.2vw, 30px);
+      font-weight: 800;
+      line-height: 1.32;
+      color: #181818;
+      word-break: break-word;
+      max-width: 95%;
+    }
+
+    .quote-text.long-quote {
+      font-size: clamp(16px, 4.3vw, 20px);
+      font-weight: 700;
+      line-height: 1.42;
+    }
+
+    .flip-back-hint {
+      position: absolute;
+      bottom: 22px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #999999;
+    }
+
+    /* BARRA INFERIORE CON INDICATORI */
+    .footer-bar {
+      height: 54px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding-bottom: 6px;
+    }
+
+    .dots {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background-color: #d8d8d8;
+      transition: all 0.25s ease;
+    }
+
+    .dot.active {
+      width: 20px;
+      border-radius: 4px;
+      background-color: #181818;
+    }
+
+    .footer-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #666666;
+      transition: opacity 0.2s ease;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SCHERMATA INIZIALE: I GIRLONI -->
+  <div id="splash-screen" role="button" aria-label="Entra nei Girloni">
+    <img src="icon.jpg" alt="I GIRLONI" />
+    <div class="splash-hint">Tocca per entrare</div>
+  </div>
+
+  <!-- APPLICAZIONE PRINCIPALE -->
+  <main id="app">
+    <div id="carousel" class="carousel"></div>
+
+    <div class="footer-bar">
+      <div id="dots" class="dots"></div>
+      <div id="footer-label" class="footer-label">Scorri e tocca il cartonato</div>
+    </div>
+  </main>
+
+  <script>
+    const CHARACTERS = [
+      {
+        id: "cagno",
+        name: "Cagno",
+        image: "cagno.jpg",
+        quotes: [
+          "Vado giùùùùùùùùùùù!",
+          "Vuoi comprare? Guarda che è un affarone!",
+          "Devo sentire prima la Simo.",
+          "Ecco ecco, Ecco Casa...",
+          "AAArgh! UUUehhheeeee! AAArgh!",
+          "Assolutamente!",
+          "PIATTOOOOO!"
+        ]
+      },
+      {
+        id: "gaio",
+        name: "Gaio",
+        image: "gaio.jpg",
+        quotes: [
+          "Porco Dio!",
+          "Boh, qua dice: GIRLONE.",
+          "Dio Cane!",
+          "Effettivamenteeeee...",
+          "Quantoooooooooooo!",
+          "Fai sù.",
+          "Mah ciò, cioè ma te, te devi usare il Citrogel!"
+        ]
+      },
+      {
+        id: "lollo",
+        name: "Lollo",
+        image: "lollo.jpg",
+        quotes: [
+          "....SBADABAMMMMMMM!!!",
+          "...Unaaaa stellaaaaaaaaa....che brillaaaaaaaaaaa.....",
+          "Posso darti un consiglio?",
+          "Fai sù.",
+          "IL MIGLIOREEE!!!",
+          "Figa....Figa....Cazzo....Culo....Capelle.....",
+          "Non ho bevuto niente!"
+        ]
+      },
+      {
+        id: "luca",
+        name: "Luca",
+        image: "luca.jpg",
+        quotes: [
+          "... ... ... ehmm ... ... ...      .... .... ....",
+          "EH SEH!?",
+          "Gaio dai, Mi esce!",
+          "Ma te Cagnacci proprio niente, eh?!",
+          "TE L'AVEVO DETTO!!!",
+          "Apri apri!",
+          "Tiraci!!!"
+        ]
+      },
+      {
+        id: "maurino",
+        name: "Maurino",
+        image: "maurino.jpg",
+        quotes: [
+          "zzz..zzz...zzz..   ...zzz...zzz.zzz...      (Maurino dorme)",
+          "Ma va, non ho neanche sudato!?",
+          "Quando faccio Surf...a Tenerife...",
+          "Oh burdell sono sfatto... sono stanchissimo...",
+          "No te Fabiano, secondo me dovresti considerare una visione sintomatica fallace e rivedere il concetto delle cose, da un lato paradimensionale estatico...",
+          "zzz..zzz...zzz..   ...zzz...zzz.zzz...  ehhhmmm..aaa..arrivo    (Maurino dorme)",
+          "Mi sono fatto un culo cosi!"
+        ]
+      },
+      {
+        id: "secco",
+        name: "Secco",
+        image: "secco.jpg",
+        quotes: [
+          "Mah dai, l'ho fatta leggerissima!!!",
+          "Aoh!!!",
+          "Dajeeee!",
+          "L'utlima biretta!?",
+          "Oh, i golfisti comunque sono dei drogati.",
+          "Mi fai un filtro?",
+          "Lollo guidi te?"
+        ]
+      },
+      {
+        id: "sergio",
+        name: "Sergio",
+        image: "sergio.jpg",
+        quotes: [
+          "Senti questa, senti questa!        (Musica a volume smodato)",
+          "FORZA NAPOLI!!!",
+          "La Uallera!",
+          "Tengo na ralla...",
+          "'A vita è 'n'affacciata 'e fenesta!",
+          "Guardi il nostro è filamento è il migliore ueh, è in polipropilene, Il polipropilene è il materiale di maggiore utilizzo, è economico e resistente agli acidi, la sua limitata memoria di ritorno fa si che a lungo andare però prenda delle pieghe indesiderate. Ha una buona resistenza all’usura, ma una limitata resistenza alle alte temperature...",
+          "'A sfaccimma d' 'e meglio muorte tuoje!!!!! Mi sono dimenticato il panino in macchina!  (Quando ormai è in Bassona)"
+        ]
+      }
+    ];
+
+    const splashScreen = document.getElementById("splash-screen");
+    const carousel = document.getElementById("carousel");
+    const dotsContainer = document.getElementById("dots");
+    const footerLabel = document.getElementById("footer-label");
+
+    // Tiene traccia dell'ultima frase uscita per ciascun personaggio per evitare ripetizioni immediate
+    const lastQuoteIndex = {};
+    let isLocked = false;
+    let activeIndex = 0;
+
+    function getNextQuote(character) {
+      const total = character.quotes.length;
+      const prev = lastQuoteIndex[character.id];
+      let next;
+
+      if (prev === undefined) {
+        next = Math.floor(Math.random() * total);
+      } else {
+        const offset = 1 + Math.floor(Math.random() * (total - 1));
+        next = (prev + offset) % total;
+      }
+
+      lastQuoteIndex[character.id] = next;
+      return character.quotes[next];
+    }
+
+    function updateFooter(index) {
+      activeIndex = index;
+      const dots = dotsContainer.querySelectorAll(".dot");
+      dots.forEach((dot, i) => {
+        dot.classList.toggle("active", i === index);
+      });
+
+      if (isLocked) {
+        footerLabel.textContent = "Tocca per rigirare";
+      } else {
+        footerLabel.textContent = CHARACTERS[index].name;
+      }
+    }
+
+    function buildApp() {
+      CHARACTERS.forEach((char, index) => {
+        const dot = document.createElement("div");
+        dot.className = "dot" + (index === 0 ? " active" : "");
+        dotsContainer.appendChild(dot);
+
+        const slide = document.createElement("section");
+        slide.className = "slide";
+
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const front = document.createElement("div");
+        front.className = "card-face card-front";
+        const img = document.createElement("img");
+        img.src = char.image;
+        img.alt = char.name;
+        front.appendChild(img);
+
+        const back = document.createElement("div");
+        back.className = "card-face card-back";
+
+        const nameBadge = document.createElement("div");
+        nameBadge.className = "character-name";
+        nameBadge.textContent = char.name;
+
+        const quoteEl = document.createElement("div");
+        quoteEl.className = "quote-text";
+
+        const hintEl = document.createElement("div");
+        hintEl.className = "flip-back-hint";
+        hintEl.textContent = "Tocca per tornare davanti";
+
+        back.appendChild(nameBadge);
+        back.appendChild(quoteEl);
+        back.appendChild(hintEl);
+
+        card.appendChild(front);
+        card.appendChild(back);
+        slide.appendChild(card);
+        carousel.appendChild(slide);
+
+        card.addEventListener("click", () => {
+          const willFlip = !card.classList.contains("flipped");
+
+          if (willFlip) {
+            const quote = getNextQuote(char);
+            quoteEl.textContent = quote;
+            quoteEl.classList.toggle("long-quote", quote.length > 90);
+
+            card.classList.add("flipped");
+            isLocked = true;
+            carousel.classList.add("locked");
+          } else {
+            card.classList.remove("flipped");
+            isLocked = false;
+            carousel.classList.remove("locked");
+          }
+
+          updateFooter(activeIndex);
+        });
+      });
+
+      updateFooter(0);
+    }
+
+    splashScreen.addEventListener("click", () => {
+      splashScreen.classList.add("hidden");
+    });
+
+    carousel.addEventListener("scroll", () => {
+      if (isLocked) return;
+      const width = carousel.clientWidth;
+      if (width > 0) {
+        const index = Math.round(carousel.scrollLeft / width);
+        if (index !== activeIndex && index >= 0 && index < CHARACTERS.length) {
+          updateFooter(index);
+        }
+      }
+    }, { passive: true });
+
+    buildApp();
+  </script>
+</body>
+</html>
