@@ -85,6 +85,72 @@
       background-color: #ffffff;
     }
 
+    /* BARRA SUPERIORE DISCRETA */
+    .top-bar {
+      height: 44px;
+      padding: 6px 14px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+    }
+
+    .home-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: 1px solid #e5e5e5;
+      border-radius: 999px;
+      padding: 3px 10px 3px 4px;
+      cursor: pointer;
+      color: #444444;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      transition: transform 0.15s ease, background-color 0.2s ease;
+    }
+
+    .home-btn:active {
+      transform: scale(0.95);
+      background-color: #f4f4f4;
+    }
+
+    .home-btn img {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      object-fit: cover;
+    }
+
+    .random-btn {
+      background-color: #181818;
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.2s ease, background-color 0.2s ease;
+      word-break: normal;
+      overflow-wrap: normal;
+      hyphens: none;
+    }
+
+    .random-btn:active {
+      transform: scale(0.95);
+    }
+
+    .random-btn:disabled {
+      opacity: 0.3;
+      cursor: default;
+      pointer-events: none;
+    }
+
     /* RULLO ORIZZONTALE */
     .carousel {
       flex: 1;
@@ -102,7 +168,7 @@
       display: none;
     }
 
-    /* Blocca lo scroll quando una carta è girata */
+    /* Blocca lo scroll quando una carta è girata o durante lo spin random */
     .carousel.locked {
       overflow-x: hidden;
       touch-action: none;
@@ -118,7 +184,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 8px 10px 4px;
+      padding: 4px 10px 4px;
       perspective: 1400px;
     }
 
@@ -157,7 +223,7 @@
     .card-front img {
       width: 100%;
       height: 100%;
-      max-height: 82dvh;
+      max-height: 78dvh;
       object-fit: contain;
       transform: scale(1.08);
       transform-origin: center center;
@@ -284,6 +350,16 @@
 
   <!-- APPLICAZIONE PRINCIPALE -->
   <main id="app">
+    <header class="top-bar">
+      <button id="home-btn" class="home-btn" type="button" aria-label="Torna alla schermata iniziale">
+        <img src="icon.jpg" alt="" />
+        <span>Girloni</span>
+      </button>
+      <button id="random-btn" class="random-btn" type="button" aria-label="Pesca un personaggio a caso">
+        Random
+      </button>
+    </header>
+
     <div id="carousel" class="carousel"></div>
 
     <div class="footer-bar">
@@ -395,13 +471,59 @@
     ];
 
     const splashScreen = document.getElementById("splash-screen");
+    const homeBtn = document.getElementById("home-btn");
+    const randomBtn = document.getElementById("random-btn");
     const carousel = document.getElementById("carousel");
     const dotsContainer = document.getElementById("dots");
     const footerLabel = document.getElementById("footer-label");
 
     const quoteStepIndex = {};
     let isLocked = false;
+    let isSpinning = false;
     let activeIndex = 0;
+    let audioCtx = null;
+
+    // Effetto sonoro secco tipo flipp di carta o colpetto su cartonato (zero file audio)
+    function playCardSound(isFlipToBack = true) {
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+
+        const now = audioCtx.currentTime;
+        const duration = isFlipToBack ? 0.065 : 0.08;
+        const bufferSize = Math.floor(audioCtx.sampleRate * duration);
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+
+        for (let i = 0; i < bufferSize; i++) {
+          const env = Math.pow(1 - i / bufferSize, isFlipToBack ? 3.2 : 4.0);
+          output[i] = (Math.random() * 2 - 1) * env;
+        }
+
+        const whiteNoise = audioCtx.createBufferSource();
+        whiteNoise.buffer = noiseBuffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = isFlipToBack ? "bandpass" : "lowpass";
+        filter.frequency.setValueAtTime(isFlipToBack ? 1850 : 620, now);
+        filter.Q.setValueAtTime(isFlipToBack ? 1.8 : 1.1, now);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(isFlipToBack ? 0.35 : 0.45, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        whiteNoise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        whiteNoise.start(now);
+        whiteNoise.stop(now + duration);
+      } catch (_) {}
+    }
 
     function getNextQuote(character) {
       const total = character.quotes.length;
@@ -411,6 +533,10 @@
       return quote;
     }
 
+    function updateControlsState() {
+      randomBtn.disabled = isLocked || isSpinning;
+    }
+
     function updateFooter(index) {
       activeIndex = index;
       const dots = dotsContainer.querySelectorAll(".dot");
@@ -418,13 +544,26 @@
         dot.classList.toggle("active", i === index);
       });
 
-      if (isLocked) {
+      if (isSpinning) {
+        footerLabel.textContent = "Pesca in corso...";
+        footerLabel.classList.add("is-hint");
+      } else if (isLocked) {
         footerLabel.textContent = "Tocca per rigirare";
         footerLabel.classList.add("is-hint");
       } else {
         footerLabel.textContent = CHARACTERS[index].name;
         footerLabel.classList.remove("is-hint");
       }
+
+      updateControlsState();
+    }
+
+    function resetAllCardsToFront() {
+      const cards = carousel.querySelectorAll(".card");
+      cards.forEach((c) => c.classList.remove("flipped"));
+      isLocked = false;
+      carousel.classList.remove("locked");
+      updateFooter(activeIndex);
     }
 
     function buildApp() {
@@ -470,6 +609,7 @@
         carousel.appendChild(slide);
 
         card.addEventListener("click", () => {
+          if (isSpinning) return;
           const willFlip = !card.classList.contains("flipped");
 
           if (willFlip) {
@@ -480,10 +620,12 @@
             card.classList.add("flipped");
             isLocked = true;
             carousel.classList.add("locked");
+            playCardSound(true);
           } else {
             card.classList.remove("flipped");
             isLocked = false;
             carousel.classList.remove("locked");
+            playCardSound(false);
           }
 
           updateFooter(activeIndex);
@@ -493,12 +635,70 @@
       updateFooter(0);
     }
 
+    // Entra dalla schermata iniziale
     splashScreen.addEventListener("click", () => {
+      playCardSound(false);
       splashScreen.classList.add("hidden");
     });
 
+    // Ritorna a icon.jpg resettando eventuali carte girate
+    homeBtn.addEventListener("click", () => {
+      if (isSpinning) return;
+      playCardSound(false);
+      resetAllCardsToFront();
+      splashScreen.classList.remove("hidden");
+    });
+
+    // Pesca a caso sul rullo
+    randomBtn.addEventListener("click", () => {
+      if (isLocked || isSpinning) return;
+
+      isSpinning = true;
+      carousel.classList.add("locked");
+      updateFooter(activeIndex);
+
+      let targetIndex = Math.floor(Math.random() * CHARACTERS.length);
+      if (CHARACTERS.length > 1 && targetIndex === activeIndex) {
+        targetIndex = (targetIndex + 1 + Math.floor(Math.random() * (CHARACTERS.length - 1))) % CHARACTERS.length;
+      }
+
+      const steps = 10;
+      let currentStep = 0;
+
+      function tickSpin() {
+        const isLastStep = currentStep >= steps;
+        const nextIdx = isLastStep
+          ? targetIndex
+          : (activeIndex + 1 + Math.floor(Math.random() * (CHARACTERS.length - 1))) % CHARACTERS.length;
+
+        carousel.scrollTo({
+          left: nextIdx * carousel.clientWidth,
+          behavior: isLastStep ? "smooth" : "auto"
+        });
+
+        activeIndex = nextIdx;
+        const dots = dotsContainer.querySelectorAll(".dot");
+        dots.forEach((dot, i) => dot.classList.toggle("active", i === nextIdx));
+        playCardSound(false);
+
+        if (isLastStep) {
+          setTimeout(() => {
+            isSpinning = false;
+            carousel.classList.remove("locked");
+            updateFooter(targetIndex);
+          }, 220);
+        } else {
+          currentStep++;
+          const delay = 65 + currentStep * 14;
+          setTimeout(tickSpin, delay);
+        }
+      }
+
+      tickSpin();
+    });
+
     carousel.addEventListener("scroll", () => {
-      if (isLocked) return;
+      if (isLocked || isSpinning) return;
       const width = carousel.clientWidth;
       if (width > 0) {
         const index = Math.round(carousel.scrollLeft / width);
