@@ -35,7 +35,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: env(safe-area-inset-top) 20px env(safe-area-inset-bottom);
+      padding: env(safe-area-inset-top) 16px env(safe-area-inset-bottom);
       cursor: pointer;
       transition: opacity 0.45s ease, transform 0.45s ease, visibility 0.45s;
     }
@@ -49,20 +49,23 @@
 
     #splash-screen img {
       width: 100%;
-      max-width: 420px;
-      max-height: 78vh;
+      max-width: 460px;
+      max-height: 82vh;
       object-fit: contain;
       animation: pulseGentle 2.4s ease-in-out infinite;
     }
 
     .splash-hint {
       position: absolute;
-      bottom: calc(28px + env(safe-area-inset-bottom));
+      bottom: calc(24px + env(safe-area-inset-bottom));
       font-size: 13px;
-      font-weight: 600;
+      font-weight: 700;
       letter-spacing: 0.14em;
       text-transform: uppercase;
       color: #888888;
+      word-break: normal;
+      overflow-wrap: normal;
+      hyphens: none;
     }
 
     @keyframes pulseGentle {
@@ -115,7 +118,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px 22px 8px;
+      padding: 8px 10px 4px;
       perspective: 1400px;
     }
 
@@ -123,7 +126,7 @@
     .card {
       width: 100%;
       height: 100%;
-      max-width: 440px;
+      max-width: 100%;
       position: relative;
       transform-style: preserve-3d;
       -webkit-transform-style: preserve-3d;
@@ -150,12 +153,14 @@
       justify-content: center;
     }
 
-    /* FRONTE: SAGOMA CARTONATO */
+    /* FRONTE: SAGOMA CARTONATO INGRANDITA */
     .card-front img {
       width: 100%;
       height: 100%;
-      max-height: 76dvh;
+      max-height: 82dvh;
       object-fit: contain;
+      transform: scale(1.08);
+      transform-origin: center center;
       pointer-events: none;
     }
 
@@ -163,7 +168,7 @@
     .card-back {
       transform: rotateY(180deg);
       -webkit-transform: rotateY(180deg);
-      padding: 32px 26px;
+      padding: 36px 24px;
       text-align: center;
       border: 2px dashed #e2e2e2;
       border-radius: 24px;
@@ -171,48 +176,60 @@
 
     .character-name {
       position: absolute;
-      top: 24px;
-      font-size: 13px;
+      top: 22px;
+      font-size: 15px;
       font-weight: 800;
-      letter-spacing: 0.18em;
+      letter-spacing: 0.16em;
       text-transform: uppercase;
       color: #d9531e;
+      word-break: normal;
+      overflow-wrap: normal;
+      hyphens: none;
     }
 
     .quote-text {
       font-size: clamp(22px, 6.2vw, 30px);
       font-weight: 800;
-      line-height: 1.32;
+      line-height: 1.38;
+      letter-spacing: -0.01em;
       color: #181818;
-      word-break: break-word;
-      max-width: 95%;
+      max-width: 100%;
+      text-wrap: balance;
+      word-break: normal;
+      overflow-wrap: normal;
+      hyphens: none;
     }
 
     .quote-text.long-quote {
-      font-size: clamp(16px, 4.3vw, 20px);
+      font-size: clamp(16px, 4.4vw, 20px);
       font-weight: 700;
-      line-height: 1.42;
+      line-height: 1.48;
+      letter-spacing: 0;
+      text-wrap: pretty;
     }
 
     .flip-back-hint {
       position: absolute;
-      bottom: 22px;
+      bottom: 20px;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
       letter-spacing: 0.1em;
       text-transform: uppercase;
       color: #999999;
+      word-break: normal;
+      overflow-wrap: normal;
+      hyphens: none;
     }
 
-    /* BARRA INFERIORE CON INDICATORI */
+    /* BARRA INFERIORE CON INDICATORI E NOME EVIDENTE */
     .footer-bar {
-      height: 54px;
+      min-height: 68px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      padding-bottom: 6px;
+      gap: 6px;
+      padding: 4px 16px 10px;
     }
 
     .dots {
@@ -222,26 +239,38 @@
     }
 
     .dot {
-      width: 7px;
-      height: 7px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       background-color: #d8d8d8;
       transition: all 0.25s ease;
     }
 
     .dot.active {
-      width: 20px;
+      width: 22px;
       border-radius: 4px;
       background-color: #181818;
     }
 
     .footer-label {
-      font-size: 12px;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #181818;
+      text-align: center;
+      line-height: 1.2;
+      word-break: normal;
+      overflow-wrap: normal;
+      hyphens: none;
+      transition: opacity 0.2s ease, color 0.2s ease;
+    }
+
+    .footer-label.is-hint {
+      font-size: 13px;
       font-weight: 700;
       letter-spacing: 0.12em;
-      text-transform: uppercase;
       color: #666666;
-      transition: opacity 0.2s ease;
     }
   </style>
 </head>
@@ -259,7 +288,7 @@
 
     <div class="footer-bar">
       <div id="dots" class="dots"></div>
-      <div id="footer-label" class="footer-label">Scorri e tocca il cartonato</div>
+      <div id="footer-label" class="footer-label">Cagno</div>
     </div>
   </main>
 
@@ -370,7 +399,6 @@
     const dotsContainer = document.getElementById("dots");
     const footerLabel = document.getElementById("footer-label");
 
-    // Tiene traccia dell'ultima frase uscita per ciascun personaggio per evitare ripetizioni immediate
     const lastQuoteIndex = {};
     let isLocked = false;
     let activeIndex = 0;
@@ -400,8 +428,10 @@
 
       if (isLocked) {
         footerLabel.textContent = "Tocca per rigirare";
+        footerLabel.classList.add("is-hint");
       } else {
         footerLabel.textContent = CHARACTERS[index].name;
+        footerLabel.classList.remove("is-hint");
       }
     }
 
